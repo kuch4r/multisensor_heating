@@ -552,6 +552,10 @@ var Ie = {
 					mode: "dropdown",
 					options: [
 						{
+							value: "details",
+							label: "Show room details in this card"
+						},
+						{
 							value: "more-info",
 							label: "Open room thermostat dialog"
 						},
@@ -912,23 +916,36 @@ var Be = class extends J {
 		hass: { attribute: !1 },
 		_config: { state: !0 },
 		_rooms: { state: !0 },
-		_error: { state: !0 }
+		_error: { state: !0 },
+		_detail: { state: !0 }
 	};
 	_loading = !1;
 	static getConfigElement() {
 		return document.createElement("multisensor-heating-overview-card-editor");
 	}
 	static getStubConfig() {
-		return { title: "Heating" };
+		return {
+			title: "Heating",
+			tap_action: "details"
+		};
 	}
 	setConfig(e) {
 		this._config = {
 			tap_action: "more-info",
 			...e
+		}, this._detail = void 0;
+	}
+	getGridOptions() {
+		return {
+			columns: "full",
+			min_columns: 6
 		};
 	}
 	getCardSize() {
-		return 1 + Math.ceil((this._rooms?.length ?? 2) / 2) * 2;
+		return this._detail ? this._detail.getCardSize() : 1 + Math.ceil((this._rooms?.length ?? 2) / 2) * 2;
+	}
+	willUpdate() {
+		this._detail && (this._detail.hass = this.hass);
 	}
 	updated() {
 		this.hass && !this._rooms && !this._loading && this._load();
@@ -946,6 +963,7 @@ var Be = class extends J {
 	}
 	render() {
 		if (!this._config || !this.hass) return V;
+		if (this._detail) return R`${this._detail}`;
 		let e = this._config.show_vacation_toggle !== !1 && !!this._rooms?.length;
 		return R`
       <ha-card>
@@ -1032,8 +1050,16 @@ var Be = class extends J {
 			temperature: Math.min(30, Math.max(5, t + n))
 		});
 	}
+	_openDetail(e) {
+		let t = document.createElement("multisensor-heating-room-card");
+		t.setConfig({
+			type: "custom:multisensor-heating-room-card",
+			entry_id: e.entry_id
+		}), t.onBack = () => this._detail = void 0, this._detail = t;
+	}
 	_tap(n) {
-		if (this._config.tap_action === "navigate") {
+		if (this._config.tap_action === "details") this._openDetail(n);
+		else if (this._config.tap_action === "navigate") {
 			let t = window.location.pathname.split("/").filter(Boolean)[0] ?? "lovelace";
 			g(`/${t}/${e(n.name)}`);
 		} else this._config.tap_action !== "none" && n.entities.climate && t(this, "hass-more-info", { entityId: n.entities.climate });
@@ -1245,6 +1271,7 @@ var Be = class extends J {
 }, We = class extends J {
 	static properties = {
 		hass: { attribute: !1 },
+		onBack: { attribute: !1 },
 		_config: { state: !0 },
 		_room: { state: !0 },
 		_history: { state: !0 },
@@ -1320,15 +1347,21 @@ var Be = class extends J {
 	_more(e) {
 		e && t(this, "hass-more-info", { entityId: e });
 	}
+	_back() {
+		return this.onBack ? R`<button class="back" aria-label="Back to all rooms" title="Back to all rooms" @click=${this.onBack}>
+          <ha-icon icon="mdi:arrow-left"></ha-icon>
+        </button>` : V;
+	}
 	render() {
 		if (!this._config || !this.hass) return V;
-		if (this._error) return R`<ha-card><div class="pad msg">${this._error}</div></ha-card>`;
+		if (this._error) return R`<ha-card>${this._back()}<div class="pad msg">${this._error}</div></ha-card>`;
 		let e = this._room;
-		if (!e) return R`<ha-card><div class="pad msg">Loading…</div></ha-card>`;
+		if (!e) return R`<ha-card>${this._back()}<div class="pad msg">Loading…</div></ha-card>`;
 		let t = this.hass, n = e.entities, i = l(t, e), a = s[i] ?? s.unknown, c = r(t, n.climate, "temperature"), u = r(t, n.climate, "current_temperature"), p = f(t, e), m = n.lock ? t.states[n.lock]?.state === "on" : !1, g = e.sensors.find((e) => e.is_reference)?.name ?? "reference";
 		return R`
       <ha-card style="--status-color:${a.color}">
         <div class="header">
+          ${this._back()}
           <div class="title">${e.name}</div>
           <span class="chip"><ha-icon .icon=${a.icon}></ha-icon>${a.label}</span>
         </div>
@@ -1533,8 +1566,17 @@ var Be = class extends J {
       margin-bottom: 8px;
     }
     .title {
+      flex: 1;
       font-size: 1.5em;
       font-weight: 500;
+    }
+    .back {
+      border: none;
+      background: none;
+      padding: 8px;
+      margin: -8px 4px -8px -8px;
+      cursor: pointer;
+      color: var(--primary-text-color);
     }
     .chip {
       display: inline-flex;

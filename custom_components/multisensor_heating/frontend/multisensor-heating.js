@@ -43,5 +43,5 @@ r.customCards = r.customCards ?? [], r.customCards.push({
 	name: "Multi-Sensor Heating: Room",
 	description: "Room status, sensor offsets/ranges with suggestions, and history chart.",
 	preview: !1
-}), import("./multisensor-heating-cards-DxEArV0Z.js").catch((e) => console.error("Multi-Sensor Heating: failed to load cards", e));
+}), import("./multisensor-heating-cards-CzAPZo_v.js").catch((e) => console.error("Multi-Sensor Heating: failed to load cards", e));
 //#endregion

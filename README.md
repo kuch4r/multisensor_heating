@@ -96,13 +96,16 @@ New rooms appear automatically. Each tile has a mode selector (Heat / Vacation /
 The **Vacation** button in the overview header switches every heated room to Vacation and back;
 rooms that are Off or Disabled are not touched.
 
-**Individual cards.** Add *Multi-Sensor Heating: Overview* or *Multi-Sensor Heating: Room*
-from the card picker, or in YAML:
+**As a card on your own dashboard.** To mix heating with other cards, edit any dashboard →
+*Add card* → *Multi-Sensor Heating: Overview*. It has the same tiles, and with
+`tap_action: details` (the default for newly added cards) tapping a room shows its offsets,
+limits and chart inside the same card, with a back button. To show one room permanently, add
+*Multi-Sensor Heating: Room*. In YAML:
 
 ```yaml
 type: custom:multisensor-heating-overview-card
 title: Heating
-tap_action: more-info   # more-info | navigate | none
+tap_action: details   # details | more-info (default if omitted) | navigate | none
 show_vacation_toggle: true
 ---
 type: custom:multisensor-heating-room-card

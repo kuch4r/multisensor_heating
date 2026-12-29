@@ -46,6 +46,7 @@ const REASON_TEXT: Record<string, string> = {
 export class RoomCard extends LitElement {
   static properties = {
     hass: { attribute: false },
+    onBack: { attribute: false },
     _config: { state: true },
     _room: { state: true },
     _history: { state: true },
@@ -55,6 +56,8 @@ export class RoomCard extends LitElement {
   };
 
   declare hass: HomeAssistant;
+  /** Set by the overview card when this card is opened inside it; shows a back button. */
+  declare onBack?: () => void;
   declare _historyError?: string;
   declare _config: RoomCardConfig;
   declare _room?: RoomInfo;
@@ -158,11 +161,19 @@ export class RoomCard extends LitElement {
 
   // ---- render ----
 
+  private _back() {
+    return this.onBack
+      ? html`<button class="back" aria-label="Back to all rooms" title="Back to all rooms" @click=${this.onBack}>
+          <ha-icon icon="mdi:arrow-left"></ha-icon>
+        </button>`
+      : nothing;
+  }
+
   protected render() {
     if (!this._config || !this.hass) return nothing;
-    if (this._error) return html`<ha-card><div class="pad msg">${this._error}</div></ha-card>`;
+    if (this._error) return html`<ha-card>${this._back()}<div class="pad msg">${this._error}</div></ha-card>`;
     const room = this._room;
-    if (!room) return html`<ha-card><div class="pad msg">Loading…</div></ha-card>`;
+    if (!room) return html`<ha-card>${this._back()}<div class="pad msg">Loading…</div></ha-card>`;
     const hass = this.hass;
     const e = room.entities;
     const reason = roomReason(hass, room);
@@ -176,6 +187,7 @@ export class RoomCard extends LitElement {
     return html`
       <ha-card style="--status-color:${status.color}">
         <div class="header">
+          ${this._back()}
           <div class="title">${room.name}</div>
           <span class="chip"><ha-icon .icon=${status.icon}></ha-icon>${status.label}</span>
         </div>
@@ -406,8 +418,17 @@ export class RoomCard extends LitElement {
       margin-bottom: 8px;
     }
     .title {
+      flex: 1;
       font-size: 1.5em;
       font-weight: 500;
+    }
+    .back {
+      border: none;
+      background: none;
+      padding: 8px;
+      margin: -8px 4px -8px -8px;
+      cursor: pointer;
+      color: var(--primary-text-color);
     }
     .chip {
       display: inline-flex;

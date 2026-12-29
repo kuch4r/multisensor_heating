@@ -57,6 +57,7 @@ export class OverviewCardEditor extends BaseEditor {
           select: {
             mode: "dropdown",
             options: [
+              { value: "details", label: "Show room details in this card" },
               { value: "more-info", label: "Open room thermostat dialog" },
               { value: "navigate", label: "Navigate to room view (strategy dashboard)" },
               { value: "none", label: "Nothing" },

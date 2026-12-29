@@ -14,13 +14,14 @@ import {
   roomReason,
   slug,
 } from "./api";
+import type { RoomCard } from "./room-card";
 import type { HomeAssistant, RoomInfo } from "./types";
 
 export interface OverviewConfig {
   type: string;
   title?: string;
   rooms?: string[];
-  tap_action?: "more-info" | "navigate" | "none";
+  tap_action?: "details" | "more-info" | "navigate" | "none";
   show_vacation_toggle?: boolean;
 }
 
@@ -30,12 +31,15 @@ export class OverviewCard extends LitElement {
     _config: { state: true },
     _rooms: { state: true },
     _error: { state: true },
+    _detail: { state: true },
   };
 
   declare hass: HomeAssistant;
   declare _config: OverviewConfig;
   declare _rooms?: RoomInfo[];
   declare _error?: string;
+  /** Room card shown in place of the tiles (tap_action: details). */
+  declare _detail?: RoomCard;
   private _loading = false;
 
   static getConfigElement(): HTMLElement {
@@ -43,15 +47,26 @@ export class OverviewCard extends LitElement {
   }
 
   static getStubConfig(): Partial<OverviewConfig> {
-    return { title: "Heating" };
+    return { title: "Heating", tap_action: "details" };
   }
 
   setConfig(config: OverviewConfig): void {
     this._config = { tap_action: "more-info", ...config };
+    this._detail = undefined;
+  }
+
+  /** Sections view: use the full section width. */
+  getGridOptions(): Record<string, unknown> {
+    return { columns: "full", min_columns: 6 };
   }
 
   getCardSize(): number {
+    if (this._detail) return this._detail.getCardSize();
     return 1 + Math.ceil((this._rooms?.length ?? 2) / 2) * 2;
+  }
+
+  protected willUpdate(): void {
+    if (this._detail) this._detail.hass = this.hass;
   }
 
   protected updated(): void {
@@ -77,6 +92,7 @@ export class OverviewCard extends LitElement {
 
   protected render() {
     if (!this._config || !this.hass) return nothing;
+    if (this._detail) return html`${this._detail}`;
     const showVacation = this._config.show_vacation_toggle !== false && !!this._rooms?.length;
     return html`
       <ha-card>
@@ -201,8 +217,17 @@ export class OverviewCard extends LitElement {
     });
   }
 
+  private _openDetail(room: RoomInfo): void {
+    const card = document.createElement("multisensor-heating-room-card") as RoomCard;
+    card.setConfig({ type: "custom:multisensor-heating-room-card", entry_id: room.entry_id });
+    card.onBack = () => (this._detail = undefined);
+    this._detail = card;
+  }
+
   private _tap(room: RoomInfo): void {
-    if (this._config.tap_action === "navigate") {
+    if (this._config.tap_action === "details") {
+      this._openDetail(room);
+    } else if (this._config.tap_action === "navigate") {
       const base = window.location.pathname.split("/").filter(Boolean)[0] ?? "lovelace";
       navigate(`/${base}/${slug(room.name)}`);
     } else if (this._config.tap_action !== "none" && room.entities.climate) {
