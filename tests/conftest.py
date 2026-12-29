@@ -9,6 +9,15 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from .common import TRV, setup_room
 
 
+@pytest.fixture(autouse=True, scope="session")
+def mock_bluetooth_adapters():
+    """Replace the harness fixture: it patches a function removed from newer habluetooth.
+
+    Nothing here loads Bluetooth, so no adapters need mocking.
+    """
+    return
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     """Enable loading custom_components in every test."""
